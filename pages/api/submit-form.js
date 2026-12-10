@@ -3,11 +3,49 @@ import sendgrid from '@sendgrid/mail';
 sendgrid.setApiKey(process.env.SENDGRID_API_KEY);
 
 import * as Templates from '@/app/lib/emailTemplates';
+import { CPT_API_URL } from '@/app/lib/constants';
+
+const CORPORATE_EMAIL = 'us@sarpinos-usa.com';
+const STORE_FORMS = ['contact', 'catering', 'feedback', 'employment'];
+const isEmail = (value) => typeof value === 'string' && /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]{2,}$/.test(value);
+const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Resolve the store's manager email from WordPress so the recipient never comes from the browser.
+// Returns null for an unknown store, and the corporate inbox when no store was sent or it has no valid email set.
+async function getManagerEmail(storeName) {
+    if (storeName === undefined || storeName === '') return CORPORATE_EMAIL;
+    if (typeof storeName !== 'string') return null;
+    const response = await fetch(`${CPT_API_URL}/locations?per_page=100&_fields=acf.name,acf.managers_email`, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Locations lookup failed: ${response.status}`);
+    const location = (await response.json()).find((p) => p.acf?.name === storeName);
+    if (!location) return null;
+    const email = (location.acf.managers_email || '').trim();
+    return isEmail(email) ? email : CORPORATE_EMAIL;
+}
 
 export default async function handler(req, res) {
     if (req.method === 'POST') {
         // Extract data from the request body
-        const data = req.body;
+        const data = req.body || {};
+
+        if (!isEmail(data.email)) {
+            return res.status(400).json({ success: false, message: 'A valid email address is required' });
+        }
+
+        let managersEmail = null;
+        if (STORE_FORMS.includes(data.form)) {
+            const storeName = data.form == 'feedback' ? data.service_store : data.store;
+            try {
+                managersEmail = await getManagerEmail(storeName);
+            } catch (error) {
+                console.error('Store lookup error:', error.message);
+                return res.status(502).json({ success: false, message: 'Could not look up store' });
+            }
+            if (!managersEmail) {
+                return res.status(400).json({ success: false, message: 'Unknown store' });
+            }
+        }
+
         let emailContent, emailSubject, emailManagerContent, emailManagerSubject;
         let emailTo = '';
 
@@ -66,7 +104,7 @@ export default async function handler(req, res) {
 			}else if (data.store == 'Palatine'){
 				emailTo = '8477762525@sarpinos-usa.com';
 			}else if (data.store == 'Overland-Park'){
-				emailTo = '9138648500@sarpinos-usa.com';
+				emailTo = '9136812900@sarpinos-usa.com';
 			}else if (data.store == 'Otsego'){
 				emailTo = '7634416200@sarpinos-usa.com';
 			}else if (data.store == 'Olathe'){
@@ -139,16 +177,16 @@ export default async function handler(req, res) {
                 from: process.env.SENDGRID_SENDER_EMAIL,
                 subject: emailSubject,
                 text: emailContent,
-                html: emailContent.replace(/\n/g, "<br>")
+                html: escapeHtml(emailContent).replace(/\n/g, "<br>")
             });
 
-            if (data.form != 'signup') {
+            if (managersEmail) {
                 await sendgrid.send({
-                    to: data.managers_email,
+                    to: managersEmail,
                     from: process.env.SENDGRID_SENDER_EMAIL,
                     subject: emailManagerSubject,
                     text: emailManagerContent,
-                    html: emailManagerContent.replace(/\n/g, "<br>")
+                    html: escapeHtml(emailManagerContent).replace(/\n/g, "<br>")
                 });
             }
         
@@ -166,8 +204,7 @@ export default async function handler(req, res) {
 
             res.status(500).json({
                 success: false,
-                message: 'Error sending email',
-                body: error.response.body
+                message: 'Error sending email'
             });
         }
     } else {
