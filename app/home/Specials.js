@@ -1,13 +1,21 @@
 'use client';
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { ThemeContext } from '../context/useThemeProvider';
 
 import Link from 'next/link';
 import SpecialsCarousel from '@/app/components/SpecialsCarousel';
+import { filterActiveSpecials } from '@/app/lib/specials';
 import styles from './Specials.module.css';
 const Specials = ({ data, specialsData }) => {
   const theme = useContext(ThemeContext);
   const isDay = theme === 'day';
+
+  // The server already filtered by date; re-check in the browser so a special
+  // that ended since this page was cached disappears right away.
+  const [activeSpecials, setActiveSpecials] = useState(specialsData || []);
+  useEffect(() => {
+    setActiveSpecials(filterActiveSpecials(specialsData));
+  }, [specialsData]);
 
   return (
     <section className={`viewport text-align-center ${styles.specials} ${isDay ? 'red-color' : 'lightgreen-color'}`} style={{ padding: '7rem 0' }}>
@@ -19,7 +27,7 @@ const Specials = ({ data, specialsData }) => {
         </div>
         <div className={styles.wrapper}>
           <div className={styles.container}>
-            <SpecialsCarousel specialsData={specialsData} />
+            <SpecialsCarousel specialsData={activeSpecials} />
           </div>
         </div>
         <div style={{ margin: '2rem 0' }}>

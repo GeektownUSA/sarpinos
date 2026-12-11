@@ -1,6 +1,7 @@
 // `app/page.js` is the UI for the `/` URL
 import { METADATABASE_API_URL } from './lib/constants';
 import { fetchMetadata, fetchPageData, fetchACFImage, fetchCPTData } from './lib/utils';
+import { filterActiveSpecials } from './lib/specials';
 
 import Hero from './home/Hero';
 import PopularItems from './home/PopularItems';
@@ -9,6 +10,8 @@ import Catering from './home/Catering';
 import WhySarpinos from './home/WhySarpinos';
 import InstagramFeed from './home/InstagramFeed';
 
+// Rebuild every 10 minutes so scheduled specials start and stop on time.
+export const revalidate = 600;
 
 export async function generateMetadata({ params }) {
   const pageId = params.pageId || 149; // default to 149 if no ID is provided
@@ -50,7 +53,7 @@ export default async function Page({ params }) {
       };
     }));
 
-    specialsData = await fetchCPTData(['specials']);
+    specialsData = filterActiveSpecials(await fetchCPTData(['specials']));
     cateringImage = await fetchACFImage(data.acf.catering_image);
 
     const socialImagesFeed = data.acf.social_images || [];
@@ -63,7 +66,9 @@ export default async function Page({ params }) {
     }));
   } catch (error) {
     console.error("Error in Page component:", error);
-    // Handle the error appropriately
+    // Fail the render so a scheduled refresh keeps serving the last good page
+    // instead of caching a broken one while WordPress is unreachable.
+    throw error;
   }
 
   // Select random images
