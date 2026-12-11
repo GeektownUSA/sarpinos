@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { useLocation } from '../context/useLocation';
 import React, { useState, useEffect, useRef } from 'react';
 import { fetchPageData, fetchCPTData, fetchACFImage, fetchLocations } from '@/app/lib/utils';
+import { filterActiveSpecials } from '@/app/lib/specials';
 import { APIProvider } from '@vis.gl/react-google-maps';
 
 import Link from 'next/link';
@@ -179,7 +180,7 @@ export default function Navigation() {
       try {
         const posts = await fetchCPTData(['specials']);
 
-        const featuredCoupons = posts
+        const featuredCoupons = filterActiveSpecials(posts)
           .filter(post => post.acf?.menu_category?.includes('Featured Specials'));
 
         const featuredCoupon = featuredCoupons
