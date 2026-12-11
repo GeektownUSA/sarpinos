@@ -40,3 +40,22 @@ export function filterActiveSpecials(posts, now = Date.now()) {
   if (!Array.isArray(posts)) return [];
   return posts.filter((post) => isSpecialActive(post, now));
 }
+
+// "Featured Specials" is a flag for the homepage and the top banner,
+// not a menu category to filter by on the specials page.
+export const FEATURED_CATEGORY = 'Featured Specials';
+
+export function isFeaturedSpecial(post) {
+  const categories = post?.acf?.menu_category;
+  return Array.isArray(categories)
+    ? categories.includes(FEATURED_CATEGORY)
+    : categories === FEATURED_CATEGORY;
+}
+
+// The homepage shows featured specials only. If none are featured right now,
+// fall back to every active special rather than an empty carousel.
+export function selectHomepageSpecials(posts) {
+  if (!Array.isArray(posts)) return [];
+  const featured = posts.filter(isFeaturedSpecial);
+  return featured.length > 0 ? featured : posts;
+}

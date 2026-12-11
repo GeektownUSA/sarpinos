@@ -1,7 +1,7 @@
 // `app/page.js` is the UI for the `/` URL
 import { METADATABASE_API_URL } from './lib/constants';
 import { fetchMetadata, fetchPageData, fetchACFImage, fetchCPTData } from './lib/utils';
-import { filterActiveSpecials } from './lib/specials';
+import { filterActiveSpecials, selectHomepageSpecials } from './lib/specials';
 
 import Hero from './home/Hero';
 import PopularItems from './home/PopularItems';
@@ -53,7 +53,7 @@ export default async function Page({ params }) {
       };
     }));
 
-    specialsData = filterActiveSpecials(await fetchCPTData(['specials']));
+    specialsData = selectHomepageSpecials(filterActiveSpecials(await fetchCPTData(['specials'])));
     cateringImage = await fetchACFImage(data.acf.catering_image);
 
     const socialImagesFeed = data.acf.social_images || [];

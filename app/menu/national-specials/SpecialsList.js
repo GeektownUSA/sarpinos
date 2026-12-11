@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import SpecialsCard from './SpecialsCard';
 import SortSpecials from './SortSpecials';
-import { filterActiveSpecials } from '@/app/lib/specials';
+import { filterActiveSpecials, FEATURED_CATEGORY } from '@/app/lib/specials';
 
 // This component is used to include the SortSpecials component that sorts post by category
 const SpecialsList = ({ posts: serverPosts, postType, categoryTitle, filterPostsBy }) => {
@@ -28,8 +28,10 @@ const SpecialsList = ({ posts: serverPosts, postType, categoryTitle, filterPosts
   }, [posts]);
 
   useEffect(() => {
-    // Extract unique categories from posts
-    const uniqueCategories = Array.from(new Set(posts.flatMap(post => post.acf.menu_category || [])));
+    // Extract unique categories from posts. "Featured Specials" is the homepage
+    // flag, not a menu category, so it isn't offered as a filter.
+    const uniqueCategories = Array.from(new Set(posts.flatMap(post => post.acf.menu_category || [])))
+      .filter(category => category !== FEATURED_CATEGORY && category !== 'Uncategorized');
     setCategories(uniqueCategories.map(category => ({ name: category, id: category })));
   }, [posts]);
 
@@ -46,7 +48,8 @@ const SpecialsList = ({ posts: serverPosts, postType, categoryTitle, filterPosts
 
   return (
     <>
-      {categories.length > 0 && <SortSpecials
+      {/* Filters only help when specials span at least two categories */}
+      {categories.length > 1 && <SortSpecials
         selectionTitle={categoryTitle}
         postType={postType}
         selectedCategory={selectedCategory}
