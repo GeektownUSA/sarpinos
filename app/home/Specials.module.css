@@ -61,6 +61,15 @@
 .carousel::-webkit-scrollbar {
   display: none;
 }
+/* mouse drag-to-scroll, enabled when the specials overflow */
+.carousel.draggable {
+  cursor: grab;
+}
+.carousel.dragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
 .carouselItem {
   position: relative;
   overflow: hidden;
