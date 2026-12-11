@@ -2,9 +2,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import SpecialsCard from './SpecialsCard';
 import SortSpecials from './SortSpecials';
+import { filterActiveSpecials } from '@/app/lib/specials';
 
 // This component is used to include the SortSpecials component that sorts post by category
-const SpecialsList = ({ posts, postType, categoryTitle, filterPostsBy }) => {
+const SpecialsList = ({ posts: serverPosts, postType, categoryTitle, filterPostsBy }) => {
+  // The server already filtered by date; re-check in the browser so a special
+  // that ended since this page was cached disappears right away.
+  const [posts, setPosts] = useState(serverPosts || []);
+  useEffect(() => {
+    setPosts(filterActiveSpecials(serverPosts));
+  }, [serverPosts]);
 
   const [loading, setLoading] = useState(true);
   const [filteredPosts, setFilteredPosts] = useState(posts || []);
