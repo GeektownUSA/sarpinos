@@ -215,10 +215,18 @@ export async function fetchMiscData(slug) {
   return data[0]; // Return the first page that matches the slug
 }
 
+// Flywheel's CDN keeps its own copy of each WordPress API response and doesn't
+// clear it when a post is edited. For the types listed here, the request URL
+// gets a value that changes every N seconds, so an older copy is never reused.
+// 600 matches the page refresh on / and /menu/national-specials.
+const CPT_MAX_AGE_SECONDS = { specials: 600 };
+
 // utils fetchCPTData
 export async function fetchCPTData(cptNames) {
   const data = await Promise.all(cptNames.map(async (cptName) => {
-    const res = await fetch(`${CPT_API_URL}/${cptName}?per_page=100&order=desc&orderby=date`, {
+    const maxAge = CPT_MAX_AGE_SECONDS[cptName];
+    const cacheKey = maxAge ? `&cb=${Math.floor(Date.now() / (maxAge * 1000))}` : '';
+    const res = await fetch(`${CPT_API_URL}/${cptName}?per_page=100&order=desc&orderby=date${cacheKey}`, {
       headers: {
         'Accept': 'application/json'
       }
