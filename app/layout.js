@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import Script from 'next/script';
 import Footer from '@/app/components/Footer'
 import Navigation from '@/app/components/Navigation'
 import './styles/global.css'
@@ -9,31 +10,13 @@ import { ThemeProvider } from './context/useThemeProvider';
 import { NavLocatorProvider } from './context/useNavLocatorProvider';
 import MobileOrderBtn from '@/app/components/MobileOrderBtn';
 
+// Google Tag Manager container "Web site production". GA4 (G-GWW0B5H4YJ),
+// Google Ads and the Seers consent banner (CMP) are all managed inside this
+// container, so no Google tags are hard-coded here. Consent Mode defaults are
+// set by the Seers tag on GTM's Consent Initialization trigger.
+const GTM_ID = 'GTM-NKNFVW';
 
 export default function RootLayout({ children }) {
-  useEffect(() => {
-    // Append the GTM script to the document head
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=G-GWW0B5H4YJ';
-    document.head.appendChild(script);
-
-    // Initialize the dataLayer and gtag functions
-    script.onload = () => {
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        window.dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-      gtag('config', 'G-GWW0B5H4YJ');
-    };
-
-    // Clean up the script on component unmount
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, []);
-
   useEffect(() => {
     
     var s = document.createElement('script'); 
@@ -60,6 +43,17 @@ export default function RootLayout({ children }) {
         <script defer type="text/javascript" src="https://myaskai.com/api/1.1/wf/embed-v2?i=vo9hbXcKD7t1GipmWGoZzNfniNd5h5" id="vo9hbXcKD7t1GipmWGoZzNfniNd5h5" async={true}></script>
       </head>
       <body>
+        <noscript>
+          <iframe
+            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
+            height="0"
+            width="0"
+            style={{ display: 'none', visibility: 'hidden' }}
+          ></iframe>
+        </noscript>
+        <Script id="gtm" strategy="afterInteractive">
+          {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`}
+        </Script>
         <StoreProvider>
           <NavLocatorProvider>
             <ThemeProvider>
